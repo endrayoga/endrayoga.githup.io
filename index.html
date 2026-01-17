@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Scanner & Generator ke Spreadsheet</title>
+    
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; }
+        #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 20px; border: 1px solid #ddd; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; margin: 5px 0; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: 0.3s; }
+        .btn-scan { background-color: #007bff; }
+        .btn-generate { background-color: #6c757d; }
+        #status { margin-top: 15px; font-weight: bold; padding: 10px; border-radius: 5px; display: none; }
+        .success { background-color: #d4edda; color: #155724; display: block !important; }
+        .error { background-color: #f8d7da; color: #721c24; display: block !important; }
+        #qrcode-result { margin-top: 20px; display: flex; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>QR Manager</h2>
+    
+    <div id="reader"></div>
+    <button class="btn-scan" onclick="startScanner()">Aktifkan Kamera Scan</button>
+    
+    <div id="status"></div>
+
+    <hr style="margin: 20px 0;">
+
+    <input type="text" id="qr-text" placeholder="Masukkan teks atau URL untuk QR...">
+    <button class="btn-generate" onclick="generateQR()">Buat & Simpan QR Code</button>
+    
+    <div id="qrcode-result"></div>
+</div>
+
+<script>
+    // --- KONFIGURASI ---
+    // GANTI URL DI BAWAH INI dengan URL Web App dari Google Apps Script Anda!
+    const SCRIPT_URL = "URL_WEB_APP_ANDA_DI_SINI"; 
+
+    // --- FUNGSI SIMPAN KE SPREADSHEET ---
+    function sendToSpreadsheet(dataContent) {
+        const statusDiv = document.getElementById('status');
+        statusDiv.innerText = "Menyimpan ke Spreadsheet...";
+        statusDiv.className = ""; // Reset class
+
+        fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', // Penting agar tidak kena blokir browser
+            body: JSON.stringify({ content: dataContent })
+        })
+        .then(() => {
+            statusDiv.innerText = "Berhasil Disimpan: " + dataContent;
+            statusDiv.classList.add('success');
+        })
+        .catch(error => {
+            statusDiv.innerText = "Gagal Simpan!";
+            statusDiv.classList.add('error');
+            console.error('Error:', error);
+        });
+    }
+
+    // --- FUNGSI SCANNER ---
+    function onScanSuccess(decodedText) {
+        // Hentikan scanner setelah berhasil scan (opsional)
+        // Kirim hasil scan ke Google Sheets
+        sendToSpreadsheet(decodedText);
+    }
+
+    function startScanner() {
+        let scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+        scanner.render(onScanSuccess);
+    }
+
+    // --- FUNGSI GENERATOR ---
+    function generateQR() {
+        const text = document.getElementById('qr-text').value;
+        const resultDiv = document.getElementById('qrcode-result');
+        
+        if (!text) {
+            alert("Isi teks dulu!");
+            return;
+        }
+
+        resultDiv.innerHTML = ""; // Bersihkan QR sebelumnya
+        new QRCode(resultDiv, {
+            text: text,
+            width: 150,
+            height: 150
+        });
+
+        // Otomatis simpan juga ke spreadsheet saat membuat QR
+        sendToSpreadsheet(text);
+    }
+</script>
+
+</body>
+</html>
